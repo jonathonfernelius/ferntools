@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Ferntools",
+  "short_name": "Ferntools",
+  "description": "A simple offline project board and notes app.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#16211d",
+  "background_color": "#f4f5ef",
+  "icons": [
+    { "src": "assets/icon.png", "sizes": "640x640", "type": "image/png", "purpose": "any" }
+  ]
+}
