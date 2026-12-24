@@ -1,6 +1,6 @@
 # Ferntools
 
-Version 1.0.0
+Version 1.1.0
 
 Ferntools is a small, offline-friendly project organizer. Each project has a
 kanban board for tasks and a rich-text document for project details and notes.
@@ -9,16 +9,24 @@ Projects are saved as individual `.ferntools` files, which contain readable JSON
 ## Features
 
 - Create and open project files.
+- Reopen up to eight recently opened projects from the start screen.
+- Recent entries show the project name, file name, and last-opened date.
+- Use the start-screen sidebar for New project, Open project, and PWA install.
+- Choose System, Light, or Dark appearance in Settings.
 - Add, rename, reorder, and delete board lists.
 - Add, edit, move, reorder, and delete cards.
 - Add optional descriptions and numeric effort estimates to cards.
-- See each list's total estimated effort in its header.
+- See the number of cards in each list at a glance.
 - Write project notes with headings and subheadings, bold, italics, underline,
   strikethrough, text alignment, indentation, links, and ordered or unordered
   lists.
 - Install as a PWA and use the app offline after its first load.
 - Keep project data in files on your device. Ferntools does not send project
   data to a server.
+
+Recent project names are stored in the browser on your device. Chromium browsers
+can remember file handles for direct reopening; other browsers may ask you to
+choose the recent file again. Project contents remain in the `.ferntools` files.
 
 ## Project files
 

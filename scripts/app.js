@@ -9,6 +9,12 @@ const DEFAULT_LISTS = [
   { id: createId(), name: "Done", cards: [] },
 ];
 
+// Browser storage is only used for appearance and recent-file shortcuts; project contents stay in project files.
+const RECENT_FILES_KEY = "ferntools.recent-files.v1";
+const RECENT_HANDLES_DB = "ferntools-recent-handles";
+const APPEARANCE_KEY = "ferntools.appearance.v1";
+
+// One in-memory state object keeps the board, editor, menus, and file actions in sync.
 const appState = {
   project: null,
   fileHandle: null,
@@ -24,8 +30,15 @@ const appState = {
   formatOverrides: {},
   lastEditorSelection: null,
   savedLinkRange: null,
+  recentDbPromise: null,
+  appearanceMode: "light",
+  projectScrollY: 0,
+  boardScrollLeft: 0,
+  projectFocusedElement: null,
+  projectSelectionRange: null,
 };
 
+// Cache the page controls once so event handlers can refer to their purpose by name.
 const elements = {
   welcome: document.querySelector("#welcome-screen"),
   projectScreen: document.querySelector("#project-screen"),
@@ -38,8 +51,11 @@ const elements = {
   saveStatus: document.querySelector("#save-status"),
   saveProjectButton: document.querySelector("#save-project-button"),
   saveAsButton: document.querySelector("#save-as-button"),
-  openAnotherButton: document.querySelector("#open-another-button"),
   closeProjectButton: document.querySelector("#close-project-button"),
+  returnToProjectButton: document.querySelector("#return-to-project-button"),
+  settingsButton: document.querySelector("#settings-button"),
+  settingsPanel: document.querySelector("#settings-panel"),
+  recentProjectsPanel: document.querySelector("#recent-projects-panel"),
   fileInput: document.querySelector("#project-file-input"),
   board: document.querySelector("#board"),
   boardView: document.querySelector("#board-view"),
@@ -70,6 +86,8 @@ const elements = {
   confirmCopy: document.querySelector("#confirm-copy"),
   confirmDeleteButton: document.querySelector("#confirm-delete-button"),
   toast: document.querySelector("#toast"),
+  recentFilesList: document.querySelector("#recent-files-list"),
+  recentFilesEmpty: document.querySelector("#recent-files-empty"),
 };
 
 function createId() {
@@ -80,6 +98,7 @@ function createId() {
   return `item-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+// A project file is plain JSON with lists, cards, and notes in one object.
 function createProject(name = "Untitled project") {
   return {
     format: "ferntools-project",
@@ -90,6 +109,7 @@ function createProject(name = "Untitled project") {
   };
 }
 
+// Load project data into the screen and rebuild UI that depends on its contents.
 function switchToProject(project, options = {}) {
   appState.project = project;
   appState.fileHandle = options.fileHandle ?? null;
@@ -98,6 +118,7 @@ function switchToProject(project, options = {}) {
 
   elements.welcome.classList.add("is-hidden");
   elements.projectScreen.classList.remove("is-hidden");
+  updateProjectMenuVisibility();
   elements.projectName.value = project.name;
   elements.notesEditor.innerHTML = project.notes || "";
   updateSaveStatus();
@@ -105,17 +126,100 @@ function switchToProject(project, options = {}) {
   selectTab("board");
 }
 
+// Opening the start screen preserves the current project position and text selection for Back.
+function showWelcomeScreen() {
+  if (appState.project && !elements.projectScreen.classList.contains("is-hidden")) {
+    appState.projectScrollY = window.scrollY;
+    appState.boardScrollLeft = elements.board.scrollLeft;
+    appState.projectFocusedElement = document.activeElement;
+    const selection = window.getSelection();
+    appState.projectSelectionRange = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+  }
+  elements.projectScreen.classList.add("is-hidden");
+  elements.welcome.classList.remove("is-hidden");
+  showHomePanel("recent");
+  updateProjectMenuVisibility();
+}
+
+function returnToProject() {
+  if (!appState.project) return;
+  elements.welcome.classList.add("is-hidden");
+  elements.projectScreen.classList.remove("is-hidden");
+  requestAnimationFrame(() => {
+    window.scrollTo(0, appState.projectScrollY);
+    elements.board.scrollLeft = appState.boardScrollLeft;
+    if (appState.projectFocusedElement?.isConnected && elements.projectScreen.contains(appState.projectFocusedElement)) {
+      appState.projectFocusedElement.focus({ preventScroll: true });
+    }
+    if (appState.projectSelectionRange && elements.notesEditor.contains(appState.projectSelectionRange.commonAncestorContainer)) {
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(appState.projectSelectionRange);
+    }
+  });
+}
+
+// File actions and the back arrow only appear when a project is currently open.
+function updateProjectMenuVisibility() {
+  const hasProject = Boolean(appState.project);
+  document.querySelectorAll(".project-menu-group, .project-menu-action").forEach((button) => button.classList.toggle("is-hidden", !hasProject));
+  elements.returnToProjectButton.classList.toggle("is-hidden", !hasProject);
+}
+
+function showHomePanel(panelName) {
+  const showSettings = panelName === "settings";
+  elements.recentProjectsPanel.classList.toggle("is-hidden", showSettings);
+  elements.settingsPanel.classList.toggle("is-hidden", !showSettings);
+  elements.settingsButton.setAttribute("aria-pressed", String(showSettings));
+}
+
+// Apply the chosen theme immediately; persist only changes made through Settings.
+function applyAppearance(mode, persist = true) {
+  const appearance = ["system", "light", "dark"].includes(mode) ? mode : "system";
+  appState.appearanceMode = appearance;
+  const systemIsDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = appearance === "system"
+    ? (systemIsDark ? "dark" : "light")
+    : appearance;
+  document.querySelectorAll('input[name="appearance"]').forEach((input) => {
+    input.checked = input.value === appearance;
+  });
+  if (persist) {
+    try {
+      localStorage.setItem(APPEARANCE_KEY, appearance);
+    } catch (error) {
+      console.warn("Could not save appearance preference:", error);
+    }
+  }
+}
+
+function setupAppearance() {
+  let appearance = "light";
+  try {
+    appearance = localStorage.getItem(APPEARANCE_KEY) ?? "light";
+  } catch {
+    // Use the light appearance when local storage is unavailable.
+  }
+  applyAppearance(appearance, false);
+  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  const updateForSystemTheme = () => {
+    if (appState.appearanceMode === "system") applyAppearance("system", false);
+  };
+  if (systemTheme.addEventListener) systemTheme.addEventListener("change", updateForSystemTheme);
+  else systemTheme.addListener(updateForSystemTheme);
+}
+
+// Closing a project clears it from memory after warning about unsaved edits.
 function goHome() {
   if (appState.isDirty && !window.confirm("You have unsaved changes. Leave this project without saving?")) {
     return;
   }
 
-  elements.projectScreen.classList.add("is-hidden");
-  elements.welcome.classList.remove("is-hidden");
   appState.project = null;
   appState.fileHandle = null;
   appState.currentFileName = "";
   appState.isDirty = false;
+  showWelcomeScreen();
 }
 
 function markDirty() {
@@ -127,7 +231,8 @@ function updateSaveStatus() {
   const status = elements.saveStatus;
   status.textContent = appState.isDirty ? "Unsaved changes" : "Saved";
   status.classList.toggle("is-dirty", appState.isDirty);
-  elements.saveProjectButton.textContent = appState.isDirty ? "Save" : "Saved";
+  const saveLabel = elements.saveProjectButton.querySelector("span");
+  if (saveLabel) saveLabel.textContent = "Save";
 }
 
 function selectTab(tabName) {
@@ -155,6 +260,7 @@ function escapeHtml(value) {
   });
 }
 
+// Rebuild columns from project data after each board change to keep counts and cards accurate.
 function renderBoard() {
   if (!appState.project) return;
 
@@ -180,24 +286,19 @@ function renderBoard() {
   elements.board.append(addListCard);
 }
 
+// Each list owns its menu, drag targets, cards, and add-card control.
 function createListElement(list) {
   const column = document.createElement("section");
   column.className = "board-column";
   column.dataset.listId = list.id;
   column.setAttribute("aria-label", `${list.name} list`);
 
-  const total = list.cards.reduce((sum, card) => {
-    const effort = Number(card.effort);
-    return Number.isFinite(effort) ? sum + effort : sum;
-  }, 0);
-  const cardsWithEffort = list.cards.filter((card) => card.effort !== "" && card.effort !== null && card.effort !== undefined).length;
-
   const header = document.createElement("header");
   header.className = "column-header";
   header.innerHTML = `
     <div class="column-heading-group">
       <h2 class="column-title" title="${escapeHtml(list.name)}">${escapeHtml(list.name)}</h2>
-      <span class="column-total ${cardsWithEffort ? "" : "is-empty"}" title="Sum of card estimates">Σ ${formatNumber(total)}</span>
+      <span class="column-card-count ${list.cards.length ? "" : "is-empty"}" title="${list.cards.length} ${list.cards.length === 1 ? "card" : "cards"}" aria-label="${list.cards.length} ${list.cards.length === 1 ? "card" : "cards"}">${list.cards.length}</span>
     </div>
     <div class="column-actions">
       <button class="small-icon-button column-drag-handle" type="button" draggable="true" title="Drag to reorder list" aria-label="Drag to reorder ${escapeHtml(list.name)} list">⠿</button>
@@ -267,6 +368,7 @@ function createListElement(list) {
   return column;
 }
 
+// Card text is escaped before insertion because project files can be opened from disk.
 function createCardElement(card, listId) {
   const cardElement = document.createElement("article");
   cardElement.className = "task-card";
@@ -314,10 +416,7 @@ function createCardElement(card, listId) {
   return cardElement;
 }
 
-function formatNumber(value) {
-  return Number.isInteger(value) ? String(value) : value.toLocaleString(undefined, { maximumFractionDigits: 2 });
-}
-
+// Dialog forms handle both adding and editing; the active ID decides which action to apply.
 function openListDialog(listId = null) {
   appState.activeDialogListId = listId;
   const list = listId ? findList(listId) : null;
@@ -365,6 +464,7 @@ function askToDeleteList(listId) {
   elements.confirmDialog.showModal();
 }
 
+// Small lookup helpers keep event handlers focused on the action, not array traversal.
 function findList(listId) {
   return appState.project?.lists.find((list) => list.id === listId) ?? null;
 }
@@ -449,6 +549,7 @@ function deleteActiveCard() {
   renderBoard();
 }
 
+// Confirming a delete removes the list and all cards it contains in one update.
 function confirmDeleteList(event) {
   event.preventDefault();
   const listId = appState.pendingDeleteListId;
@@ -461,6 +562,7 @@ function confirmDeleteList(event) {
   renderBoard();
 }
 
+// Drag handlers move existing objects between columns without recreating their IDs.
 function handleCardListDragOver(event) {
   if (appState.draggedListId) return;
   if (!appState.draggedCardId) return;
@@ -468,6 +570,7 @@ function handleCardListDragOver(event) {
   event.dataTransfer.dropEffect = "move";
 }
 
+// Card drops can reorder within a list or move a card to a different list.
 function handleCardDrop(event, targetListId, targetCardId) {
   if (!appState.draggedCardId) return;
   event.preventDefault();
@@ -529,6 +632,7 @@ function clearDropTargets() {
   });
 }
 
+// Save through the file handle when available; otherwise offer a normal browser download.
 async function saveProject(saveAs = false) {
   if (!appState.project) return;
 
@@ -561,6 +665,9 @@ async function saveProject(saveAs = false) {
 
     appState.isDirty = false;
     updateSaveStatus();
+    if (appState.currentFileName) {
+      void rememberRecentProject(appState.currentFileName, appState.fileHandle, appState.project.name);
+    }
     showToast("Project saved.");
   } catch (error) {
     if (error.name === "AbortError") return;
@@ -569,6 +676,7 @@ async function saveProject(saveAs = false) {
   }
 }
 
+// Browsers without writable file handles receive a downloadable .ferntools JSON file.
 function downloadProject(data) {
   const blob = new Blob([data], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -578,6 +686,141 @@ function downloadProject(data) {
   link.click();
   URL.revokeObjectURL(url);
   appState.currentFileName = link.download;
+}
+
+// Recent names are safe to store in localStorage; browser file handles live in IndexedDB separately.
+function readRecentProjects() {
+  try {
+    const value = JSON.parse(localStorage.getItem(RECENT_FILES_KEY) ?? "[]");
+    return Array.isArray(value) ? value.filter((item) => item && typeof item.id === "string" && typeof item.fileName === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+// IndexedDB keeps reusable file handles where the browser supports that feature.
+function openRecentHandlesDb() {
+  if (!("indexedDB" in window)) return Promise.reject(new Error("IndexedDB is unavailable."));
+  if (!appState.recentDbPromise) {
+    appState.recentDbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(RECENT_HANDLES_DB, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains("handles")) {
+          request.result.createObjectStore("handles", { keyPath: "id" });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  return appState.recentDbPromise;
+}
+
+async function saveRecentHandle(id, handle) {
+  const db = await openRecentHandlesDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("handles", "readwrite");
+    transaction.objectStore("handles").put({ id, handle });
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
+async function getRecentHandle(id) {
+  const db = await openRecentHandlesDb();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction("handles", "readonly").objectStore("handles").get(id);
+    request.onsuccess = () => resolve(request.result?.handle ?? null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Store the recent-file summary locally and the optional reusable file handle separately.
+async function rememberRecentProject(fileName, fileHandle, projectName) {
+  const records = readRecentProjects();
+  const existing = records.find((item) => item.fileName === fileName);
+  const id = existing?.id ?? createId();
+  if (fileHandle) {
+    try {
+      await saveRecentHandle(id, fileHandle);
+    } catch (error) {
+      console.warn("Could not remember this file handle:", error);
+    }
+  }
+  const updated = [
+    { id, fileName, projectName: projectName || fileName, lastOpened: Date.now() },
+    ...records.filter((item) => item.id !== id),
+  ].slice(0, 8);
+  try {
+    localStorage.setItem(RECENT_FILES_KEY, JSON.stringify(updated));
+  } catch (error) {
+    console.warn("Could not save recent files:", error);
+  }
+  renderRecentProjects();
+}
+
+// Recent entries are shortcuts, not copies of project data; inaccessible files can be picked again.
+function renderRecentProjects() {
+  const records = readRecentProjects();
+  elements.recentFilesList.replaceChildren();
+  elements.recentFilesEmpty.classList.toggle("is-hidden", records.length > 0);
+
+  records.forEach((record) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "recent-file-row";
+    row.setAttribute("aria-label", `Open ${record.projectName} from ${record.fileName}`);
+
+    const details = document.createElement("span");
+    details.className = "recent-file-details";
+    const title = document.createElement("strong");
+    title.textContent = record.projectName;
+    const fileName = document.createElement("span");
+    fileName.textContent = record.fileName;
+    details.append(title, fileName);
+
+    const date = document.createElement("time");
+    date.className = "recent-file-date";
+    const lastOpened = Number.isFinite(Number(record.lastOpened)) ? Number(record.lastOpened) : Date.now();
+    date.dateTime = new Date(lastOpened).toISOString();
+    date.textContent = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(lastOpened);
+
+    row.append(details, date);
+    row.addEventListener("click", () => openRecentProject(record));
+    elements.recentFilesList.append(row);
+  });
+}
+
+// Reopen a recent file directly when permitted; fall back to asking the user to locate it.
+async function openRecentProject(record) {
+  let handle = null;
+  try {
+    handle = await getRecentHandle(record.id);
+  } catch (error) {
+    console.warn("Could not restore the recent file handle:", error);
+  }
+  if (!handle) {
+    showToast("Choose the file again to reopen it.");
+    await openProjectWithPicker();
+    return;
+  }
+  if (appState.isDirty && !window.confirm("You have unsaved changes. Open this recent project without saving?")) return;
+
+  try {
+    let permission = await handle.queryPermission({ mode: "readwrite" });
+    if (permission !== "granted") permission = await handle.requestPermission({ mode: "readwrite" });
+    if (permission !== "granted") {
+      showToast("File access was not granted. Choose the project file to reopen it.");
+      await openProjectWithPicker();
+      return;
+    }
+    const file = await handle.getFile();
+    await loadProjectFile(file, handle);
+  } catch (error) {
+    console.warn("Could not reopen the recent project:", error);
+    showToast("Could not access that file. Choose it again to reopen it.");
+    await openProjectWithPicker();
+  }
 }
 
 function sanitizeFileName(name) {
@@ -590,6 +833,7 @@ function sanitizeFileName(name) {
   return safeName || "ferntools-project";
 }
 
+// The file picker is the common fallback for browsers without direct file-handle access.
 async function openProjectWithPicker() {
   if (appState.isDirty && !window.confirm("You have unsaved changes. Open another project without saving?")) {
     return;
@@ -618,17 +862,20 @@ async function openProjectWithPicker() {
   elements.fileInput.click();
 }
 
+// Parse, normalize, and display one project file; invalid files leave the current view untouched.
 async function loadProjectFile(file, fileHandle = null) {
   try {
     const content = JSON.parse(await file.text());
     const project = normalizeProject(content);
     switchToProject(project, { fileHandle, fileName: file.name, isDirty: false });
+    void rememberRecentProject(file.name, fileHandle, project.name);
   } catch (error) {
     console.error("Invalid project file:", error);
     showToast("That file could not be opened as a Ferntools project.");
   }
 }
 
+// Validate and fill missing fields so older or hand-edited project files still open reliably.
 function normalizeProject(value) {
   if (!value || typeof value !== "object" || !Array.isArray(value.lists)) {
     throw new Error("Project file is missing its lists.");
@@ -654,6 +901,7 @@ function normalizeProject(value) {
   };
 }
 
+// Only supported formatting is copied into the saved document; scripts and unknown tags are discarded.
 function sanitizeRichText(html) {
   const documentFragment = new DOMParser().parseFromString(html, "text/html");
   const allowedTags = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "S", "STRIKE", "A", "H2", "H3", "UL", "OL", "LI", "DIV", "BLOCKQUOTE"]);
@@ -704,6 +952,7 @@ function sanitizeRichText(html) {
   return wrapper.innerHTML;
 }
 
+// Links may use web, email, or phone protocols; other schemes are rejected before saving.
 function sanitizeLinkUrl(value) {
   try {
     const url = new URL(value, window.location.href);
@@ -728,6 +977,7 @@ function openLinkDialog() {
   elements.linkUrlInput.focus();
 }
 
+// Restore the text selection captured before the link dialog opened and insert one safe anchor.
 function insertLink(event) {
   event.preventDefault();
   const label = elements.linkTextInput.value.trim();
@@ -751,6 +1001,7 @@ function insertLink(event) {
   elements.notesEditor.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+// Backspace removes one paragraph indent at its start instead of deleting the previous paragraph.
 function outdentAtParagraphStart() {
   const selection = window.getSelection();
   if (!selection?.isCollapsed || !selection.anchorNode) return false;
@@ -773,7 +1024,8 @@ function outdentAtParagraphStart() {
     || Number.parseFloat(window.getComputedStyle(block).marginLeft) > 0;
   if (!isIndented) return false;
 
-  document.execCommand("outdent", false);
+    // The browser's contenteditable command API performs the edit inside the existing notes selection.
+    document.execCommand("outdent", false);
   elements.notesEditor.dispatchEvent(new Event("input", { bubbles: true }));
   updateFormatToolbar();
   return true;
@@ -786,6 +1038,7 @@ function showToast(message) {
   appState.toastTimer = setTimeout(() => elements.toast.classList.remove("is-visible"), 2600);
 }
 
+// Reflect formatting at the caret in the toolbar, including changes made with keyboard shortcuts.
 function updateFormatToolbar() {
   const selection = window.getSelection();
   const anchor = selection?.anchorNode;
@@ -807,6 +1060,7 @@ function updateFormatToolbar() {
     || previousSelection.focusNode !== currentSelection.focusNode
     || previousSelection.focusOffset !== currentSelection.focusOffset
   );
+  // A new caret position must use the document's formatting instead of a shortcut's temporary state.
   if (selectionMoved) appState.formatOverrides = {};
   appState.lastEditorSelection = currentSelection;
 
@@ -839,35 +1093,41 @@ function updateFormatToolbar() {
   });
 }
 
+// Keep visual state and screen-reader state in agreement for toggle-style formatting controls.
 function setFormatButtonActive(button, active) {
   button.classList.toggle("is-active", active);
   button.setAttribute("aria-pressed", String(active));
 }
 
+// Centralize UI wiring so generated board items can bind their local interactions when rendered.
 function installEventListeners() {
   elements.createProjectButton.addEventListener("click", () => {
+    if (appState.project && appState.isDirty && !window.confirm("Start a new project and discard unsaved changes?")) return;
     switchToProject(createProject(), { isDirty: true });
     elements.projectName.focus();
     elements.projectName.select();
   });
   elements.openProjectButton.addEventListener("click", openProjectWithPicker);
   elements.installAppButton.addEventListener("click", installApp);
-  elements.openAnotherButton.addEventListener("click", openProjectWithPicker);
-  elements.closeProjectButton.addEventListener("click", () => {
-    document.querySelector(".file-menu").open = false;
-    goHome();
+  elements.closeProjectButton.addEventListener("click", goHome);
+  elements.returnToProjectButton.addEventListener("click", returnToProject);
+  elements.homeButton.addEventListener("click", showWelcomeScreen);
+  elements.settingsButton.addEventListener("click", () => {
+    const settingsAreOpen = elements.settingsButton.getAttribute("aria-pressed") === "true";
+    showHomePanel(settingsAreOpen ? "recent" : "settings");
+  });
+  document.querySelectorAll('input[name="appearance"]').forEach((input) => {
+    input.addEventListener("change", () => {
+      if (input.checked) applyAppearance(input.value);
+    });
   });
   elements.fileInput.addEventListener("change", async (event) => {
     const [file] = event.target.files;
     if (file) await loadProjectFile(file);
     event.target.value = "";
   });
-  elements.homeButton.addEventListener("click", goHome);
   elements.saveProjectButton.addEventListener("click", () => saveProject());
   elements.saveAsButton.addEventListener("click", () => saveProject(true));
-  document.querySelector(".file-menu").addEventListener("click", (event) => {
-    if (event.target.matches("button")) document.querySelector(".file-menu").open = false;
-  });
   elements.projectName.addEventListener("input", () => {
     if (!appState.project) return;
     appState.project.name = elements.projectName.value;
@@ -895,8 +1155,10 @@ function installEventListeners() {
       return;
     }
 
+    // Tab indents notes text instead of moving focus out of the editor.
     if (document.activeElement === elements.notesEditor && event.key === "Tab") {
       event.preventDefault();
+      // Preserve native editor undo and selection behavior for Tab and Shift+Tab indentation.
       document.execCommand(event.shiftKey ? "outdent" : "indent", false);
       elements.notesEditor.dispatchEvent(new Event("input", { bubbles: true }));
       updateFormatToolbar();
@@ -912,12 +1174,14 @@ function installEventListeners() {
       return;
     }
     if (document.activeElement !== elements.notesEditor) return;
+    // Keep common formatting and save shortcuts working in the notes editor.
     const command = key === "x" && event.shiftKey
       ? "strikeThrough"
       : { b: "bold", i: "italic", u: "underline" }[key];
     if (!command) return;
     event.preventDefault();
-    document.execCommand(command, false);
+      // Use the editor's current selection so shortcuts modify only the text the user is editing.
+      document.execCommand(command, false);
     const button = document.querySelector(`.format-button[data-command="${command}"]`);
     const isActive = !button.classList.contains("is-active");
     appState.formatOverrides[command] = isActive;
@@ -967,6 +1231,7 @@ function installEventListeners() {
   });
 }
 
+// Use the browser install prompt when available and show platform-specific directions otherwise.
 async function installApp() {
   if (appState.installPrompt) {
     appState.installPrompt.prompt();
@@ -988,6 +1253,7 @@ function hideInstallPromptControls() {
   elements.installHelp.style.display = "none";
 }
 
+// Hide install controls inside an installed app and remember the browser prompt when offered.
 function setupInstallPrompt() {
   const isInstalled = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   if (isInstalled) {
@@ -1005,6 +1271,7 @@ function setupInstallPrompt() {
   });
 }
 
+// The service worker caches the app shell so it can open offline after the first successful load.
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
 
@@ -1015,6 +1282,9 @@ function registerServiceWorker() {
   });
 }
 
+// Startup order matters: wire controls, read preferences/recent files, then enable offline support.
 installEventListeners();
 setupInstallPrompt();
+setupAppearance();
+renderRecentProjects();
 registerServiceWorker();

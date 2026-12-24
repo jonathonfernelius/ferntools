@@ -11,51 +11,79 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="assets/icon.png" type="image/png" />
     <link rel="stylesheet" href="styles/styles.css" />
-    <title>ferntools</title>
+    <title>Ferntools</title>
   </head>
   <body>
     <main id="app" class="app-shell">
+      <!-- The start screen also acts as the project menu; its back action restores the open workspace. -->
       <section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title">
-        <div class="welcome-card">
-          <img class="brand-wordmark brand-wordmark-welcome" src="assets/ferntools-wordmark.png" alt="Ferntools" />
-          <p class="eyebrow">Plan, organize, and manage projects with ease</p><br>
-          <h1 id="welcome-title" class="visually-hidden">Ferntools</h1>
-          <div class="welcome-actions">
-            <button id="create-project-button" class="button button-primary" type="button">
-              Create a project
-            </button>
-            <button id="open-project-button" class="button button-secondary" type="button">
-              Open a project
-            </button>
-            <button id="install-app-button" class="button button-secondary install-app-button" type="button">
-              Download the app
-            </button>
-          </div>
-          <p id="install-help" class="welcome-footnote">Install Ferntools to open it from your desktop or taskbar. Works offline after you open it once.</p>
+        <div class="welcome-layout">
+          <!-- Keep project actions on the left and the version/settings controls at the bottom. -->
+          <aside class="welcome-sidebar" aria-label="Ferntools actions">
+            <img class="brand-wordmark brand-wordmark-sidebar" src="assets/ferntools-wordmark.png" alt="Ferntools" />
+            <div class="welcome-sidebar-actions">
+              <!-- This control is shown only when the start screen was opened from a project. -->
+              <div class="sidebar-action-group project-menu-group project-return-group is-hidden">
+                <button id="return-to-project-button" class="button sidebar-menu-button project-menu-action is-hidden" type="button" aria-label="Back to project" title="Back to project"><svg class="sidebar-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h12"/></svg><span>Back to project</span></button>
+              </div>
+              <!-- These actions are always available; installation help disappears after install. -->
+              <div class="sidebar-action-group sidebar-start-group">
+                <button id="create-project-button" class="button sidebar-menu-button" type="button"><svg class="sidebar-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h7l2 2h8v10h-17zM12 11v5M9.5 13.5h5"/></svg><span>New project</span></button>
+                <button id="open-project-button" class="button sidebar-menu-button" type="button"><svg class="sidebar-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h7l2 2h8v10h-17z"/></svg><span>Open project</span></button>
+                <button id="install-app-button" class="button sidebar-menu-button install-app-button" type="button"><svg class="sidebar-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8 10.5l4 4 4-4M4.5 16v4h15v-4"/></svg><span>Download Ferntools</span></button>
+                <p id="install-help" class="welcome-footnote">Install once to open Ferntools from your desktop or taskbar.</p>
+              </div>
+              <!-- Save and close controls only make sense while a project is active. -->
+              <div class="sidebar-action-group project-menu-group project-file-group is-hidden">
+                <button id="save-project-button" class="button sidebar-menu-button project-menu-action is-hidden" type="button"><svg class="sidebar-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h13l3 3v14H4zM8 3.5v6h8v-6M8 20.5v-7h8v7"/></svg><span>Save</span></button>
+                <button id="save-as-button" class="button sidebar-menu-button project-menu-action is-hidden" type="button"><svg class="sidebar-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h12l3 3v5M8 3.5v5h7v-5M8 20.5v-7h7M18 15v6M15 18h6"/></svg><span>Save as</span></button>
+                <button id="close-project-button" class="button sidebar-menu-button project-menu-action is-hidden" type="button"><svg class="sidebar-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h13l3 3v14H4zM9 9l6 6M15 9l-6 6"/></svg><span>Close project</span></button>
+              </div>
+            </div>
+            <div class="welcome-sidebar-footer">
+              <!-- The gear toggles the Settings panel and stays available without an open project. -->
+              <button id="settings-button" class="settings-button" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42L9.2 5.32c-.59.23-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.66 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.08.63-.08.94s.03.63.08.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.39 1.04.71 1.63.94l.36 2.54a.49.49 0 0 0 .49.42h3.84a.49.49 0 0 0 .49-.42l.36-2.54c.59-.23 1.13-.55 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
+              <span class="app-version">v1.1.0</span>
+            </div>
+          </aside>
+          <!-- These panels share a space so opening Settings does not discard the recent-project view. -->
+          <section class="welcome-main" aria-labelledby="welcome-title">
+            <div id="recent-projects-panel">
+            <header class="welcome-main-heading">
+              <h1 id="welcome-title">Recent Projects</h1>
+            </header>
+            <div id="recent-files-list" class="recent-file-list"></div>
+            <p id="recent-files-empty" class="recent-files-empty">Projects you open will appear here.</p>
+            </div>
+            <section id="settings-panel" class="settings-panel is-hidden" aria-labelledby="settings-title">
+              <header class="welcome-main-heading">
+                <h1 id="settings-title">Settings</h1>
+              </header>
+              <fieldset class="appearance-settings">
+                <legend>Appearance</legend>
+                <p>Choose how Ferntools looks on this device.</p>
+                <div class="theme-options">
+                  <label class="theme-option"><input type="radio" name="appearance" value="system" /><span><strong>System</strong><small>Follow your device setting</small></span></label>
+                  <label class="theme-option"><input type="radio" name="appearance" value="light" /><span><strong>Light</strong><small>Use the light theme</small></span></label>
+                  <label class="theme-option"><input type="radio" name="appearance" value="dark" /><span><strong>Dark</strong><small>Use the dark theme</small></span></label>
+                </div>
+              </fieldset>
+            </section>
+          </section>
         </div>
       </section>
 
+      <!-- The fixed chrome stays visible while the selected project view scrolls below it. -->
       <section id="project-screen" class="project-screen is-hidden" aria-label="Project workspace">
         <div class="project-chrome">
         <header class="topbar">
-          <button id="home-button" class="brand-button" type="button" aria-label="Close project and return home">
+          <div class="topbar-brand-group">
+            <button id="home-button" class="icon-button menu-toggle-button" type="button" aria-label="Open start screen" title="Open start screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
             <img class="brand-wordmark brand-wordmark-topbar" src="assets/ferntools-wordmark.png" alt="Ferntools" />
-          </button>
+          </div>
           <div class="project-heading">
             <input id="project-name" class="project-name-input" aria-label="Project name" maxlength="80" />
             <span id="save-status" class="save-status">Saved</span>
-          </div>
-          <div class="topbar-actions">
-            <details class="file-menu">
-              <summary class="button button-secondary button-compact">File <span aria-hidden="true">▾</span></summary>
-              <div class="file-menu-dropdown" role="menu" aria-label="File">
-                <button id="save-project-button" type="button" role="menuitem">Save</button>
-                <button id="save-as-button" type="button" role="menuitem">Save as…</button>
-                <span class="file-menu-divider"></span>
-                <button id="open-another-button" type="button" role="menuitem">Open file…</button>
-                <button id="close-project-button" type="button" role="menuitem">Close file</button>
-              </div>
-            </details>
           </div>
         </header>
 
@@ -71,12 +99,12 @@
         </nav>
         </div>
 
+        <!-- Board columns are rendered from the current project data by scripts/app.js. -->
         <section id="board-view" class="view-panel board-view" aria-label="Kanban board">
-          <div class="board-toolbar">
-          </div>
           <div id="board" class="board" aria-live="polite"></div>
         </section>
 
+        <!-- The editor content is saved inside the project file, not in a separate browser document. -->
         <section id="notes-view" class="view-panel notes-view is-hidden" aria-label="Project notes">
           <div class="editor-card">
             <div class="editor-toolbar" role="toolbar" aria-label="Text formatting">
@@ -111,6 +139,7 @@
       </section>
     </main>
 
+    <!-- Dialog forms let the app add and edit items without leaving the current project view. -->
     <dialog id="list-dialog" class="app-dialog">
       <form id="list-form" method="dialog">
         <p class="eyebrow">Board list</p>
@@ -126,7 +155,6 @@
 
     <dialog id="card-dialog" class="app-dialog app-dialog-wide">
       <form id="card-form" method="dialog">
-        <p class="eyebrow">Board card</p>
         <h2 id="card-dialog-title">Add a card</h2>
         <label class="field-label" for="card-title-input">Card name</label>
         <input id="card-title-input" class="text-input" maxlength="120" required placeholder="What needs to get done?" />
@@ -134,10 +162,10 @@
         <select id="card-list-select" class="text-input"></select>
         <label class="field-label" for="card-description-input">Description <span class="optional-label">optional</span></label>
         <textarea id="card-description-input" class="text-input text-area" rows="4" maxlength="2000" placeholder="Add a little context or a reminder"></textarea>
-        <label class="field-label" for="card-effort-input">Estimated effort <span class="optional-label">optional number</span></label>
+        <label class="field-label" for="card-effort-input">Estimated effort <span class="optional-label">optional</span></label>
         <input id="card-effort-input" class="text-input effort-input" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 3" />
         <div class="dialog-actions dialog-actions-split">
-          <button id="delete-card-button" class="button button-danger is-hidden" type="button">Delete card</button>
+          <button id="delete-card-button" class="icon-danger-button is-hidden" type="button" aria-label="Delete card" title="Delete card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 3v7m4-7v7"/></svg></button>
           <div class="dialog-actions-end">
             <button class="button button-secondary" type="button" data-close-dialog>Cancel</button>
             <button id="save-card-button" class="button button-primary" type="submit">Add card</button>
@@ -158,6 +186,7 @@
       </form>
     </dialog>
 
+    <!-- Link entry uses its own dialog so the editor selection can be restored after typing a URL. -->
     <dialog id="link-dialog" class="app-dialog">
       <form id="link-form" method="dialog">
         <p class="eyebrow">Project notes</p>
@@ -173,9 +202,11 @@
       </form>
     </dialog>
 
+    <!-- Hidden file input is the fallback for browsers without the File System Access API. -->
     <input id="project-file-input" class="visually-hidden" type="file" accept=".ferntools,.json,application/json" />
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+    <!-- defer lets the script bind controls after the browser has read this document. -->
     <script src="scripts/app.js" defer></script>
   </body>
 </html>

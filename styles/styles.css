@@ -1,5 +1,6 @@
-/* Fernboard uses a small set of colors and spacing values to keep the UI calm and consistent. */
+/* Shared colors and sizing keep the board, editor, and home screen visually consistent. */
 
+/* Theme tokens: components use these values so light and dark mode stay in sync. */
 :root {
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -21,6 +22,7 @@
   --project-chrome-height: 125px;
 }
 
+/* Base sizing and focus styles apply to every view and dialog. */
 * {
   box-sizing: border-box;
 }
@@ -64,36 +66,34 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   min-height: 100vh;
 }
 
+/* The start screen stays readable even when the browser uses a narrow phone viewport. */
 .welcome-screen {
+  min-height: 100vh;
+  background: #fff;
+}
+
+/* Project actions sit left; recent files and Settings use the larger right-hand area. */
+.welcome-layout {
   display: grid;
   min-height: 100vh;
-  padding: 32px;
-  place-items: center;
-  background: radial-gradient(ellipse at top, #e6f0e8, #f3f5f1 65%);
+  grid-template-columns: 250px minmax(0, 1fr);
 }
 
-.welcome-card {
-  width: min(100%, 480px);
-  padding: 48px;
-  text-align: center;
-  background: rgb(255 255 255 / 86%);
-  border: 1px solid #e4e9e2;
-  border-radius: 24px;
-  box-shadow: var(--shadow);
+.welcome-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100vh;
+  min-height: 450px;
+  flex-direction: column;
+  padding: 28px 20px 20px;
+  border-right: 1px solid var(--line);
+  background: #fbfcfb;
 }
 
-.brand-mark {
-  display: grid;
-  width: 58px;
-  height: 58px;
-  margin: 0 auto 22px;
-  place-items: center;
-  color: #fff;
-  font-family: Georgia, serif;
-  font-size: 33px;
-  font-weight: 700;
-  background: var(--green);
-  border-radius: 18px 18px 18px 7px;
+.brand-wordmark-sidebar {
+  width: 190px;
+  max-width: 100%;
 }
 
 .eyebrow {
@@ -105,32 +105,288 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   text-transform: uppercase;
 }
 
-.welcome-card h1 {
-  margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(40px, 8vw, 54px);
-  font-weight: 500;
-  letter-spacing: -.045em;
-}
-
-.welcome-copy {
-  max-width: 340px;
-  margin: 16px auto 27px;
-  color: var(--muted);
-  line-height: 1.65;
-}
-
-.welcome-actions {
+.welcome-sidebar-actions {
   display: grid;
-  gap: 10px;
+  gap: 0;
+  margin-top: 52px;
+}
+
+.sidebar-action-group {
+  display: grid;
+  gap: 9px;
+}
+
+.sidebar-action-group:not(.is-hidden) + .sidebar-action-group:not(.is-hidden) {
+  margin-top: 18px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+
+.welcome-sidebar-actions .button {
+  justify-content: flex-start;
+  min-height: 40px;
+  text-align: left;
+}
+
+.welcome-sidebar-actions .sidebar-menu-button {
+  gap: 11px;
+  padding: 9px 10px;
+  border-color: transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  font-weight: 600;
+  text-decoration: none;
+  transform: none;
+}
+
+.welcome-sidebar-actions .sidebar-menu-button:hover {
+  border-color: transparent;
+  color: var(--green-dark);
+  background: var(--paper-soft);
+  transform: none;
+}
+
+.welcome-sidebar-actions .sidebar-menu-button:focus-visible {
+  outline-offset: 1px;
+}
+
+.sidebar-action-icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.welcome-sidebar-actions #install-app-button {
+  grid-column: auto;
 }
 
 .welcome-footnote {
-  margin: 22px 0 0;
-  color: #929d96;
+  margin: 0;
+  padding: 1px 2px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.app-version {
+  padding: 0 2px;
+  color: #89968e;
+  font-size: 11px;
+}
+
+.welcome-sidebar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.settings-button, .back-to-project-button {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: #526157;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.settings-button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+
+.settings-button:hover, .settings-button[aria-pressed="true"], .back-to-project-button:hover {
+  border-color: var(--line);
+  color: var(--green-dark);
+  background: var(--paper-soft);
+}
+
+.settings-button svg {
+  width: 27px;
+  height: 27px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.back-to-project-button {
+  width: 38px;
+  height: 38px;
+  font-size: 26px;
+}
+
+.topbar-brand-group {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 11px;
+}
+
+.menu-toggle-button svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.welcome-main {
+  min-width: 0;
+  padding: 52px clamp(28px, 5vw, 78px);
+}
+
+.welcome-main-heading {
+  max-width: 900px;
+  margin-bottom: 25px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.welcome-main-heading h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 500;
+  letter-spacing: -.03em;
+}
+
+.settings-panel {
+  max-width: 760px;
+}
+
+.appearance-settings {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.appearance-settings legend {
+  padding: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.appearance-settings > p {
+  margin: 6px 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.theme-options {
+  display: grid;
+  max-width: 600px;
+  gap: 9px;
+}
+
+.theme-option {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.theme-option:has(input:checked) {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.theme-option input {
+  accent-color: var(--green);
+}
+
+.theme-option span {
+  display: grid;
+  gap: 3px;
+}
+
+.theme-option strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.theme-option small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.recent-file-list {
+  display: grid;
+  max-width: 900px;
+}
+
+.recent-file-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 20px;
+  padding: 15px 12px;
+  border: 0;
+  border-bottom: 1px solid #edf0ec;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recent-file-row:hover {
+  background: #f7f9f6;
+}
+
+.recent-file-details {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.recent-file-details strong, .recent-file-details > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-file-details strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.recent-file-details > span, .recent-file-date {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.recent-file-date {
+  flex: 0 0 auto;
+}
+
+.recent-files-empty {
+  margin: 0;
+  padding: 18px 12px;
+  color: var(--muted);
   font-size: 12px;
 }
 
+/* Shared button styles are reused by sidebar actions and form dialogs. */
 .button {
   display: inline-flex;
   min-height: 42px;
@@ -181,11 +437,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   border-color: #aebfae;
 }
 
-.install-app-button:disabled {
-  cursor: default;
-  opacity: .72;
-}
-
 .button-danger {
   color: #fff;
   background: var(--danger);
@@ -195,12 +446,35 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   background: #862f2f;
 }
 
-.button-compact {
-  min-height: 36px;
-  padding: 7px 12px;
-  font-size: 13px;
+.icon-danger-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  color: var(--danger);
+  background: transparent;
+  cursor: pointer;
 }
 
+.icon-danger-button:hover {
+  background: #f8e9e7;
+}
+
+.icon-danger-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+/* Project chrome remains fixed while the board or notes content scrolls. */
 .project-screen {
   min-height: 100vh;
   padding-top: var(--project-chrome-height);
@@ -227,45 +501,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   backdrop-filter: blur(12px);
 }
 
-.brand-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.brand-mark-small {
-  width: 36px;
-  height: 36px;
-  margin: 0;
-  border-radius: 11px 11px 11px 4px;
-  font-size: 21px;
-}
-
 .brand-wordmark {
   display: block;
   height: auto;
   object-fit: contain;
 }
 
-.brand-wordmark-welcome {
-  width: min(400px, 100%);
-  margin: 0 auto 22px;
-}
-
 .brand-wordmark-topbar {
   width: clamp(118px, 14vw, 158px);
   flex-shrink: 0;
-}
-
-.brand-name {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -.03em;
 }
 
 .project-heading {
@@ -306,26 +550,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   color: var(--amber);
 }
 
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.file-menu, .list-menu-wrap {
+.list-menu-wrap {
   position: relative;
 }
 
-.file-menu > summary {
-  list-style: none;
-  cursor: pointer;
-}
-
-.file-menu > summary::-webkit-details-marker {
-  display: none;
-}
-
-.file-menu-dropdown, .list-menu-dropdown {
+/* List menus are positioned beside each board column and hidden until opened. */
+.list-menu-dropdown {
   position: absolute;
   z-index: 8;
   top: calc(100% + 7px);
@@ -339,7 +569,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   box-shadow: var(--shadow);
 }
 
-.file-menu-dropdown button, .list-menu-dropdown button {
+.list-menu-dropdown button {
   padding: 9px 11px;
   border: 0;
   border-radius: 6px;
@@ -349,18 +579,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   font-size: 13px;
 }
 
-.file-menu-dropdown button:hover, .list-menu-dropdown button:hover {
+.list-menu-dropdown button:hover {
   background: var(--paper-soft);
 }
 
 .list-menu-dropdown .delete-list-button {
   color: var(--danger);
-}
-
-.file-menu-divider {
-  height: 1px;
-  margin: 3px 5px;
-  background: var(--line);
 }
 
 .icon-button {
@@ -444,25 +668,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   padding: 30px;
 }
 
-.board-toolbar, .notes-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.view-title {
-  margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -.035em;
-}
-
-.board-toolbar .button {
-  margin-bottom: 3px;
-}
-
+/* Board columns scroll horizontally when a project has more lists than fit. */
 .board {
   display: flex;
   min-height: 350px;
@@ -474,6 +680,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   overscroll-behavior-x: contain;
 }
 
+/* Each column is a card stack with its own count, actions, and drop target. */
 .board-column {
   display: flex;
   width: 286px;
@@ -520,16 +727,26 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   white-space: nowrap;
 }
 
-.column-total {
+.column-card-count {
+  display: inline-grid;
+  min-width: 27px;
+  height: 27px;
   flex-shrink: 0;
+  padding: 0 7px;
+  place-items: center;
+  border: 1px solid #c8dbcb;
+  border-radius: 9px;
   color: var(--green-dark);
-  font-size: 11px;
+  background: var(--green-soft);
+  font-size: 13px;
   font-weight: 800;
+  line-height: 1;
 }
 
-.column-total.is-empty {
-  color: #8e9b92;
-  font-weight: 600;
+.column-card-count.is-empty {
+  border-color: #dce3dc;
+  color: #758279;
+  background: #f2f4f1;
 }
 
 .column-actions {
@@ -709,12 +926,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   background: #f5faf5;
 }
 
-.board-hint {
-  margin: 0;
-  color: #929d96;
-  font-size: 11px;
-}
-
 .board-empty {
   width: min(100%, 560px);
   margin: 32px auto 0;
@@ -735,15 +946,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   font-weight: 500;
 }
 
+/* Notes use a full-width editor with a toolbar attached to the document. */
 .notes-view {
   width: 100%;
   margin: 0;
   padding: 0;
-}
-
-.notes-save-hint, .editor-footnote {
-  color: #89968e;
-  font-size: 11px;
 }
 
 .editor-card {
@@ -764,6 +971,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   background: #fbfcfa;
 }
 
+/* Toolbar controls wrap on small screens while the editable page remains full width. */
 .format-button {
   min-height: 31px;
   padding: 5px 8px;
@@ -941,10 +1149,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
   text-underline-offset: 2px;
 }
 
-.editor-footnote {
-  margin: 12px 2px;
-}
-
+/* Native dialogs keep list, card, confirmation, and link forms together. */
 .app-dialog {
   width: min(calc(100vw - 32px), 420px);
   padding: 25px;
@@ -1060,6 +1265,23 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
 }
 
 @media (max-width: 760px) {
+  /* Keep the project controls legible on small laptops and tablets. */
+  .welcome-layout {
+    grid-template-columns: 205px minmax(0, 1fr);
+  }
+
+  .welcome-sidebar {
+    padding: 24px 15px 18px;
+  }
+
+  .brand-wordmark-sidebar {
+    width: 160px;
+  }
+
+  .welcome-main {
+    padding: 35px 24px;
+  }
+
   .topbar {
     min-height: 60px;
     gap: 9px;
@@ -1070,17 +1292,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
     --project-chrome-height: 113px;
   }
 
-  .brand-name {
-    display: none;
-  }
-
   .brand-wordmark-topbar {
     width: 112px;
-  }
-
-  .brand-mark-small {
-    width: 34px;
-    height: 34px;
   }
 
   .project-heading {
@@ -1097,16 +1310,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
     font-size: 10px;
   }
 
-  .topbar-actions {
-    gap: 5px;
-  }
-
-  .button-compact {
-    min-height: 33px;
-    padding: 6px 9px;
-    font-size: 11px;
-  }
-
   .icon-button {
     width: 34px;
     height: 34px;
@@ -1118,10 +1321,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
 
   .view-panel {
     padding: 23px 16px;
-  }
-
-  .view-title {
-    font-size: 27px;
   }
 
   .board {
@@ -1144,34 +1343,262 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [contentedita
 }
 
 @media (max-width: 430px) {
-  .welcome-card {
-    padding: 35px 24px;
+  /* Stack the home sidebar and project content on phone-sized screens. */
+  .welcome-layout {
+    display: block;
+  }
+
+  .welcome-sidebar {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 16px 18px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .welcome-sidebar-footer {
+    display: flex;
+    margin-top: 16px;
+    padding-top: 10px;
+  }
+
+  .brand-wordmark-sidebar {
+    width: 138px;
+  }
+
+  .welcome-sidebar-actions {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 17px;
+  }
+
+  .welcome-sidebar-actions > .sidebar-action-group {
+    grid-column: 1 / -1;
+  }
+
+  .welcome-sidebar-actions #install-app-button {
+    grid-column: auto;
+  }
+
+  .welcome-sidebar-actions .welcome-footnote {
+    grid-column: auto;
+  }
+
+  .welcome-main {
+    padding: 28px 18px;
+  }
+
+  .recent-file-row {
+    gap: 10px;
+    padding: 13px 8px;
+  }
+
+  .recent-file-date {
+    font-size: 10px;
   }
 
   .topbar {
     gap: 6px;
   }
 
-  .topbar-actions {
-    gap: 4px;
-  }
-
   .project-name-input {
     font-size: 13px;
   }
 
-  .board-toolbar {
-    align-items: flex-start;
-  }
+}
 
-  .board-toolbar .button {
-    min-height: 38px;
-    padding: 8px 11px;
-    font-size: 12px;
-  }
+/* Dark theme overrides shared tokens first, then surfaces that use fixed colors. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e6ece7;
+  background: #141a16;
+  --ink: #e6ece7;
+  --muted: #a4b2a8;
+  --line: #39473e;
+  --paper: #202a23;
+  --paper-soft: #29352d;
+  --green: #438b60;
+  --green-dark: #a6d4b3;
+  --green-soft: #2a3e30;
+  --amber: #e0ad69;
+  --danger: #e88c8c;
+  --shadow: 0 14px 40px rgb(0 0 0 / 30%);
+}
 
-  .board-toolbar .eyebrow {
-    font-size: 9px;
-  }
+:root[data-theme="dark"] .welcome-screen,
+:root[data-theme="dark"] .welcome-main,
+:root[data-theme="dark"] .project-screen {
+  background: #141a16;
+}
 
+:root[data-theme="dark"] .welcome-sidebar,
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .tab-bar,
+:root[data-theme="dark"] .editor-toolbar {
+  background: #1b241e;
+}
+
+:root[data-theme="dark"] .recent-file-row:hover,
+:root[data-theme="dark"] .theme-option:has(input:checked) {
+  background: #24352a;
+}
+
+:root[data-theme="dark"] .recent-file-details strong,
+:root[data-theme="dark"] .column-title,
+:root[data-theme="dark"] .task-card-title,
+:root[data-theme="dark"] .notes-editor,
+:root[data-theme="dark"] .appearance-settings legend,
+:root[data-theme="dark"] .theme-option strong {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .project-name-input {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .project-name-input:hover,
+:root[data-theme="dark"] .project-name-input:focus {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+:root[data-theme="dark"] .board-column {
+  border-color: #344239;
+  background: #202a23;
+}
+
+:root[data-theme="dark"] .board-column.is-drop-target {
+  background: #263b2d;
+}
+
+:root[data-theme="dark"] .small-icon-button:hover {
+  color: var(--ink);
+  background: #35453a;
+}
+
+:root[data-theme="dark"] .column-card-count.is-empty {
+  border-color: var(--line);
+  color: var(--muted);
+  background: #29352d;
+}
+
+:root[data-theme="dark"] .task-card,
+:root[data-theme="dark"] .editor-card,
+:root[data-theme="dark"] .app-dialog {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+:root[data-theme="dark"] .list-menu-dropdown {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+:root[data-theme="dark"] .list-menu-dropdown button {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .list-menu-dropdown .delete-list-button {
+  color: var(--danger);
+}
+
+:root[data-theme="dark"] .task-card-description,
+:root[data-theme="dark"] .empty-column-message,
+:root[data-theme="dark"] .dialog-copy {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .editor-toolbar {
+  border-bottom-color: var(--line);
+}
+
+:root[data-theme="dark"] .notes-editor h2,
+:root[data-theme="dark"] .notes-editor h3 {
+  color: #d6e6d9;
+}
+
+:root[data-theme="dark"] .button-secondary {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+:root[data-theme="dark"] .button-secondary:hover {
+  background: var(--paper-soft);
+}
+
+:root[data-theme="dark"] .icon-danger-button:hover {
+  background: #442827;
+}
+
+:root[data-theme="dark"] .text-input {
+  border-color: var(--line);
+  color: var(--ink);
+  background: #172019;
+}
+
+:root[data-theme="dark"] .theme-option {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+:root[data-theme="dark"] .task-card:hover,
+:root[data-theme="dark"] .task-card.is-drop-target {
+  border-color: #526a59;
+  background: #26342a;
+}
+
+:root[data-theme="dark"] .add-column-card {
+  border-color: #46564b;
+  color: var(--muted);
+  background: #1c261f;
+}
+
+:root[data-theme="dark"] .add-column-card:hover,
+:root[data-theme="dark"] .add-card-button:hover {
+  border-color: #6e9a7b;
+  color: var(--green-dark);
+  background: #27382c;
+}
+
+:root[data-theme="dark"] .add-card-button {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .field-label {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .icon-button {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+:root[data-theme="dark"] .icon-button:hover {
+  background: var(--paper-soft);
+}
+
+:root[data-theme="dark"] .settings-button,
+:root[data-theme="dark"] .back-to-project-button {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+:root[data-theme="dark"] .settings-button {
+  border-color: transparent;
+  background: transparent;
+}
+
+:root[data-theme="dark"] .settings-button:hover,
+:root[data-theme="dark"] .settings-button[aria-pressed="true"] {
+  background: var(--paper-soft);
+}
+
+:root[data-theme="dark"] .editor-toolbar .toolbar-divider {
+  background: var(--line);
 }
